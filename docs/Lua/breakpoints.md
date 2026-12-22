@@ -70,7 +70,7 @@ It is safe to add or remove breakpoints from within a breakpoint callback, but i
 
 ## COP0 breakpoints
 
-The `'Cop0Read'` and `'Cop0Write'` types break when the CPU runs an `mfc0` or an `mtc0` on a COP0 register. For these, `address` is the COP0 register number, such as 3 for `BPC`, 7 for `DCIC`, 12 for `SR` or 14 for `EPC`, and `width` is the count of consecutive registers to watch, 1 by default. Unlike the other types, they trigger with the interpreter as well as with the dynarec, whether the debugger is enabled or not.
+The `'Cop0Read'` and `'Cop0Write'` types break when the CPU runs an `mfc0` or an `mtc0` on a COP0 register. For these, `address` is the COP0 register number, such as 3 for `BPC`, 7 for `DCIC`, 12 for `SR` or 14 for `EPC`, and `width` is the count of consecutive registers to watch, 1 by default. Unlike the other types, they trigger with the interpreter as well as with the dynarec, whether the debugger is enabled or not. They don't trigger inside a [guest call](guest-calls.md).
 
 The invoker runs before the move. When it pauses the emulation, the move completes and the CPU stops right after it, so the paused `pc` is the next instruction, or the branch target when the move sat in a delay slot. The invoker's `address` is the register number, its `width` is 1, and its `cause` names the move and the PC it ran from, such as `mtc0 BPC (r3) = 80123456 at 80100008`. As with `'Write'` breakpoints, the register still holds its old value when the invoker runs.
 

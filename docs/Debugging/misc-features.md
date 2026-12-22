@@ -16,6 +16,8 @@ Click the `Clear maps` button to zero out all of the maps, when starting anew.
 
 The Breakpoints window can break on moves to and from the COP0 registers. Select `COP0 Read` (for `mfc0`) or `COP0 Write` (for `mtc0`) as the type, check the registers to watch, such as `BPC`, `DCIC`, `SR` or `EPC`, and click `Add`: this creates one breakpoint per checked register. With `Outside the kernel only` checked, the moves run from the BIOS ROM or from the first 64kB of RAM, where the kernel and its exception handler live, are ignored. This is a quick way to find code that arms the hardware breakpoints or otherwise pokes at COP0, which some copy protections do. These breakpoints work with both the interpreter and the dynarec, and don't need the debugger to be enabled. They are also available from Lua, see the [Lua breakpoints](../Lua/breakpoints.md) page.
 
+It can also break on the CPU registers, with the `Register Read` and `Register Write` types, optionally only when the value matches a condition. The context menu of each register in the Registers window has `Break on read` and `Break on write` for the same purpose. These need the interpreter, with the debugger enabled.
+
 ## ISO browser file viewer
 
 In the ISO browser (`Debug > CD-Rom > Show Iso Browser`), right-clicking a file offers `View`, next to `Extract`, `Replace` and `Hex Edit`. It opens a `View - <file>` window with these tabs:

@@ -268,6 +268,7 @@ class GPU {
     uint32_t chainedDMAWrite(uint32_t hwAddr, bool oneNode = false);
     void writeStatus(uint32_t gdata);
     virtual void setOpenGLContext() {}
+    virtual bool isOpenGL() const { return false; }
 
     virtual void vblank(bool fromGui = false) = 0;
     // Draws the current display into the GUI's offscreen target without stepping any

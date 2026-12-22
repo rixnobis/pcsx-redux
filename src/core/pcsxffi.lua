@@ -98,6 +98,7 @@ void invalidateCache();
 void scheduleInterrupt(uint32_t eCycle);
 bool applyBackendSettings();
 bool isDynarec();
+bool isOpenGLGPU();
 
 typedef struct {
     uint32_t pc, code, regRs, regRt, regRd, hilo, cop, memValue;
@@ -342,9 +343,10 @@ PCSX = {
     hardResetEmulator = noJit(function() C.hardResetEmulator() end),
     invalidateCache = function() C.invalidateCache() end,
     scheduleInterrupt = scheduleInterrupt,
-    -- Switches the CPU core to match settings.emulator.Dynarec, keeping the machine running.
+    -- Switches the CPU and the GPU to match settings.emulator.Dynarec and
+    -- settings.emulator.HardwareRenderer, keeping the machine running.
     -- From an event listener the switch waits for the next vsync, and this returns true once
-    -- it is queued. PCSX.CPU.isDynarec() tells which core is running.
+    -- it is queued. PCSX.CPU.isDynarec() and PCSX.GPU.isOpenGL() tell what is running.
     applyBackendSettings = noJit(function() return C.applyBackendSettings() end),
     log = function(...) printLike(function(msg) C.luaLog(msg .. '\n') end, ...) end,
     GUI = { jumpToPC = jumpToPC, jumpToMemory = jumpToMemory },
@@ -491,6 +493,7 @@ PCSX = {
         },
     },
     GPU = {
+        isOpenGL = function() return C.isOpenGLGPU() end,
         takeScreenShot = function()
             local ss = C.takeScreenShot()
             return {

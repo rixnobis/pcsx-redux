@@ -47,6 +47,7 @@ bool PCSX::Widgets::EmulationConfig::draw(GUI* gui) {
     bool selectSaveStateDirDialog = false;
     bool showDynarecDebugWarning = false;
     bool showDynarecWarning = false;
+    bool showGPUWarning = false;
     auto& settings = g_emulator->settings;
     auto& debugSettings = settings.get<Emulator::SettingDebugSettings>();
 
@@ -91,13 +92,15 @@ This setting is useful for debugging purposes,
 to detect uninitialized memory reads that may
 cause issues in some cases.
 )"));
-        changed |=
-            ImGui::Checkbox(_("OpenGL GPU *ALPHA STATE*"), &settings.get<Emulator::SettingHardwareRenderer>().value);
+        if (ImGui::Checkbox(_("OpenGL GPU *ALPHA STATE*"), &settings.get<Emulator::SettingHardwareRenderer>().value)) {
+            changed = true;
+            if (!g_emulator->applyBackendSettings()) showGPUWarning = true;
+        }
         ImGuiHelpers::ShowHelpMarker(_(R"(Enables the OpenGL GPU renderer.
 This is not recommended for normal use at the moment,
 as it is not fully implemented yet. It is recommended
-to use the software renderer instead. Requires a restart
-when changing this setting.)"));
+to use the software renderer instead. Changing this
+setting takes effect right away.)"));
         changed |= ImGui::Checkbox(_("GPU drawing time"), &settings.get<Emulator::SettingGpuDrawTiming>().value);
         ImGuiHelpers::ShowHelpMarker(_(R"(Keeps GPUSTAT bit 26 (ready for a command) clear
 for each primitive's measured drawing time, instead
@@ -277,7 +280,10 @@ enabled. Requires the interpreter.)"));
                     settings.get<Emulator::SettingScreenshotDir>().value);
     directoryDialog(m_selectSaveStateDirDialog, selectSaveStateDirDialog,
                     settings.get<Emulator::SettingSaveStateDir>().value);
-    if (showDynarecWarning) {
+    if (showGPUWarning) {
+        gui->addNotification(R"(The GPU couldn't be switched live,
+it will change on the next restart.)");
+    } else if (showDynarecWarning) {
         gui->addNotification(R"(The dynarec couldn't start,
 staying on the interpreter.)");
     } else if (showDynarecDebugWarning) {

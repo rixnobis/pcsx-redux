@@ -37,3 +37,10 @@ TEST(LiveSwap, CPUBusy) {
                         "-dofile", "tests/lua/live-cpu-swap-busy.lua");
     EXPECT_EQ(invoker.invoke(), 0);
 }
+
+// Soft GPU to OpenGL and back. It needs a window, for the GUI's OpenGL context.
+TEST(LiveSwap, GPUSoftOpenGLSoft) {
+    MainInvoker invoker("-run", "-bios", "src/mips/openbios/openbios.bin", "-testmode", "-no-gui-log", "-interpreter",
+                        "-softgpu", "-dofile", "tests/lua/live-gpu-swap.lua");
+    EXPECT_EQ(invoker.invoke(), 0);
+}

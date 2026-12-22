@@ -695,11 +695,11 @@ runner.init({
                         PCSX::g_system->message(_("Failed to load save state\n"));
                     }
                 } else if (emulator->backendSwapReady()) {
-                    // The CPU core was asked to change from inside Execute(), see
+                    // The CPU or the GPU was asked to change from inside Execute(), see
                     // Emulator::applyBackendSettings(). Execute() unwinds at every vsync, so this
                     // is at most a frame late.
                     if (!emulator->applyPendingBackendSwap()) {
-                        PCSX::g_system->message("%s", _("The dynarec couldn't start, staying on the interpreter.\n"));
+                        PCSX::g_system->message("%s", _("Couldn't switch the CPU or the GPU live, staying on the current one.\n"));
                     }
                 } else if (system->running()) {
                     // Runs until the emulated hardware vsyncs, or until paused.

@@ -332,14 +332,20 @@ class Emulator {
     bool frameStepPending() const { return m_frameStepPending; }
     void setPGXPMode(uint32_t pgxpMode);
 
-    // Brings the CPU core in line with SettingDynarec without a restart. From inside Execute(), or
-    // with the CPU at a point R3000Acpu::canRelease() rules out, the switch is only marked, and the
-    // main loop does it with applyPendingBackendSwap() once backendSwapReady(); the return value
-    // then only says it was queued. Otherwise it returns false if the core could not be replaced,
-    // and the machine keeps running on the one it had.
+    // Brings the CPU and the GPU in line with SettingDynarec and SettingHardwareRenderer without a
+    // restart. From inside Execute(), or with the CPU at a point R3000Acpu::canRelease() rules out,
+    // the switch is only marked, and the main loop does it with applyPendingBackendSwap() once
+    // backendSwapReady(); the return value then only says it was queued. Otherwise it returns false
+    // if the core could not be replaced, and the machine keeps running on the one it had.
     bool applyBackendSettings();
     bool backendSwapReady() const;
     bool applyPendingBackendSwap();
+    // One backend each, for applyPendingBackendSwap(). swapGPU() is called between
+    // SaveStates::save() and load(), so the emulated state is not its to carry, only what lives on
+    // the GPU object outside the save state. On false, the old GPU is still in place, still
+    // initialised and still presenting.
+    bool swapCPU(bool dynarec);
+    bool swapGPU(bool opengl);
 
     // Rewind: ring of in-memory snapshots taken every RewindInterval frames, bounded to
     // RewindCount entries. Entries are SaveStates::capture()d messages, restored with

@@ -460,8 +460,27 @@ bool PCSX::Emulator::backendSwapReady() const { return m_backendSwapPending && m
 bool PCSX::Emulator::applyPendingBackendSwap() {
     m_backendSwapPending = false;
     const bool dynarec = settings.get<SettingDynarec>();
-    if (dynarec == m_cpu->isDynarec()) return true;
+    const bool opengl = settings.get<SettingHardwareRenderer>();
+    bool ok = true;
+    if (dynarec != m_cpu->isDynarec()) ok = swapCPU(dynarec);
+    if (opengl != m_gpu->isOpenGL()) {
+        const std::string state = SaveStates::save();
+        // load() clears the stack bounds, which a guest only sets again on its next context switch.
+        const auto stackBounds = m_cpu->m_stackBounds;
+        ok = swapGPU(opengl) && ok;
+        ok = SaveStates::load(state) && ok;
+        m_cpu->m_stackBounds = stackBounds;
+    }
+    return ok;
+}
 
+bool PCSX::Emulator::swapGPU(bool opengl) {
+    // Not written yet: tests/lua/live-gpu-swap.lua pins what it has to do. Until then the GPU
+    // changes on a restart only.
+    return false;
+}
+
+bool PCSX::Emulator::swapCPU(bool dynarec) {
     // The SPU's thread raises its interrupt in the registers of the cpu being replaced.
     m_spu->settleAt(m_cpu->m_regs.cycle);
     auto handoff = m_cpu->release();

@@ -70,3 +70,13 @@ TEST(DisasmSyscall, KeepsPlainLi) {
     s = dis(0x24040001, 0x0000000c, nullptr);
     EXPECT_EQ(s.find("syscall"), std::string::npos) << s;
 }
+
+// In the order the assembler takes them: the register for the return address first, when it isn't $ra.
+TEST(Disasm, Jalr) {
+    const std::string one = dis(0x0320f809, 0, nullptr);  // jalr $t9
+    EXPECT_NE(one.find("$t9"), std::string::npos) << one;
+    EXPECT_EQ(one.find("$ra"), std::string::npos) << one;
+    const std::string two = dis(0x02001809, 0, nullptr);  // jalr $v1, $s0
+    ASSERT_NE(two.find("$v1"), std::string::npos) << two;
+    EXPECT_LT(two.find("$v1"), two.find("$s0")) << two;
+}

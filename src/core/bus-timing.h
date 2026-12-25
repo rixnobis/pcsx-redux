@@ -170,8 +170,9 @@ class BusTiming {
 
     void fetch(uint32_t pc, uint32_t fillWords) {
         const uint32_t segment = pc >> 29;
+        // Through KUSEG and KSEG0, ROM words stay in the i-cache too. A miss fetches one.
         const bool rom = region(pc) == Region::ROM;
-        if (segment == 5 || rom) {
+        if (segment == 5 || (rom && fillWords)) {
             if (m_load.pending) {
                 waitUntil(m_load.issued + m_load.latency - (m_load.usesRAM ? 2 : 3));
                 m_load.pending = false;

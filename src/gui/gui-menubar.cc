@@ -94,6 +94,7 @@ bool PCSX::GUI::drawMainMenuBar(ImGuiContext* context, ImGuiID dockspaceId, bool
                 auto saveFilename = buildSaveStateFilename(0);
                 ImGui::BeginDisabled(!saveStateExists(saveFilename));
                 if (ImGui::MenuItem(_("Quick-load slot"), "F2")) loadSaveState(saveFilename);
+                m_saveStateThumbnail.tooltip(getSaveStateDir() / saveFilename);
                 ImGui::EndDisabled();
 
                 for (auto i = 1; i < 10; i++) {
@@ -101,16 +102,21 @@ bool PCSX::GUI::drawMainMenuBar(ImGuiContext* context, ImGuiID dockspaceId, bool
                     saveFilename = buildSaveStateFilename(i);
                     ImGui::BeginDisabled(!saveStateExists(saveFilename));
                     if (ImGui::MenuItem(str.c_str())) loadSaveState(saveFilename);
+                    m_saveStateThumbnail.tooltip(getSaveStateDir() / saveFilename);
                     ImGui::EndDisabled();
                 }
 
                 auto namedSaves = m_namedSaveStates.getNamedSaveStates(this);
                 if (!namedSaves.empty()) {
                     ImGui::Separator();
-                    for (auto filenamePair : namedSaves) {
+                    int row = 0;
+                    for (const auto& filenamePair : namedSaves) {
+                        ImGui::PushID(row++);
                         if (ImGui::MenuItem(filenamePair.second.c_str())) {
                             loadSaveState(filenamePair.first);
                         }
+                        m_saveStateThumbnail.tooltip(filenamePair.first);
+                        ImGui::PopID();
                     }
                 }
 
@@ -119,6 +125,7 @@ bool PCSX::GUI::drawMainMenuBar(ImGuiContext* context, ImGuiID dockspaceId, bool
 
             ImGui::BeginDisabled(!saveStateExists(globalSaveStateName));
             if (ImGui::MenuItem(_("Load global state"))) loadSaveState(globalSaveStateName);
+            m_saveStateThumbnail.tooltip(getSaveStateDir() / globalSaveStateName);
             ImGui::EndDisabled();
 
             ImGui::Separator();

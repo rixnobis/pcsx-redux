@@ -387,7 +387,7 @@ bool PCSX::Debug::triggerBP(Breakpoint* bp, uint32_t address, unsigned width, co
     if (bp) {
         name = bp->name();
         keepBP = bp->trigger(address, width, cause);
-        if (keepBP) m_lastBP = bp;
+        if (keepBP && !bp->m_dead) m_lastBP = bp;
     } else {
         g_system->pause();
     }
@@ -406,6 +406,32 @@ void PCSX::Debug::logDMAAccess(uint32_t address, uint32_t len, bool isWrite) {
     uint32_t cycle = static_cast<uint32_t>(g_emulator->m_cpu->m_regs.cycle);
     auto type = isWrite ? RAMLogger::AccessType::Write : RAMLogger::AccessType::Read;
     ramLogger->recordAccess(addr.physical, len, type, cycle);
+}
+
+void PCSX::Debug::checkDMARange(unsigned c, uint32_t address, uint32_t len, bool isWrite) {
+    std::string cause = fmt::format("DMA channel {} {}", c, isWrite ? "write" : "read");
+    checkBP(address, isWrite ? BreakpointType::Write : BreakpointType::Read, len, cause.c_str());
+    logDMAAccess(address, len, isWrite);
+}
+
+// Past the end of RAM a DMA goes on into the mirror, that is from address 0, up to the end of the 8MB
+// window where it stops. So a range that crosses the end of RAM is checked as two: the part up to it,
+// and the rest from address 0, capped at the size of RAM. The second part keeps the segment bits of the
+// original address. MSAN addresses are linear.
+void PCSX::Debug::checkDMA(unsigned c, uint32_t address, uint64_t len, bool isWrite) {
+    const uint32_t ramSize = g_emulator->m_mem->ramSize();
+    const uint32_t physical = address & 0x1fffffff;
+    const uint32_t offset = physical & (ramSize - 1);
+    const bool msan = g_emulator->m_mem->msanInitialized() && Memory::inMsanRange(address);
+    if (msan || (physical >= Memory::c_dmaWindow)) {
+        checkDMARange(c, address, std::min<uint64_t>(len, UINT32_MAX), isWrite);
+        return;
+    }
+    len = std::min<uint64_t>(len, Memory::c_dmaWindow - physical);
+    const uint32_t first = std::min<uint64_t>(len, ramSize - offset);
+    const uint32_t segment = address - physical;
+    checkDMARange(c, segment + offset, first, isWrite);
+    if (len > first) checkDMARange(c, segment, std::min<uint64_t>(len - first, ramSize), isWrite);
 }
 
 void PCSX::Debug::noteReplayHit(uint32_t normalizedAddress, BreakpointType type, uint32_t width) {
@@ -465,8 +491,25 @@ void PCSX::Debug::checkBP(uint32_t address, BreakpointType type, uint32_t width,
         auto it = torun.begin();
         auto bp = &*it;
         torun.erase(it);
-        if (!triggerBP(bp, address, width, cause)) delete bp;
+        bp->m_running++;
+        const bool keepBP = triggerBP(bp, address, width, cause);
+        bp->m_running--;
+        if (!keepBP || bp->m_dead) removeBreakpoint(bp);
     }
+}
+
+void PCSX::Debug::removeBreakpoint(const Breakpoint* bp_) {
+    auto bp = const_cast<Breakpoint*>(bp_);
+    if (m_lastBP == bp) m_lastBP = nullptr;
+    if (!bp->m_running) {
+        delete bp;
+        return;
+    }
+    // Out of every list, so nothing finds, triggers or removes it again.
+    bp->m_dead = true;
+    bp->BreakpointTreeType::Node::unlink();
+    bp->BreakpointUserListType::Node::unlink();
+    bp->BreakpointTemporaryListType::Node::unlink();
 }
 
 std::string PCSX::Debug::generateFlowIDC() {

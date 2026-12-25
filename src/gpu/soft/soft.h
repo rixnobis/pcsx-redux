@@ -42,6 +42,9 @@ struct SoftRenderer {
         m_globalTextAddrY = 0;
         m_globalTextTP = GPU::TexDepth::Tex4Bits;
         m_globalTextABR = GPU::BlendFunction::HalfBackAndHalfFront;
+        m_ditherMode = m_useDither == 2;
+        m_textureWindowMaskU = m_textureWindowMaskV = 0;
+        m_textureWindowOffU = m_textureWindowOffV = 0;
         m_drawX = m_drawY = 0;
         m_drawW = m_drawH = 0;
         m_checkMask = false;
@@ -80,10 +83,6 @@ struct SoftRenderer {
     bool getCheckMask() const { return m_checkMask; }
     uint16_t getSetMask16() const { return m_setMask16; }
 
-    bool checkCoord4(int16_t &x0, int16_t &y0, int16_t &x1, int16_t &y1, int16_t &x2, int16_t &y2, int16_t &x3,
-                     int16_t &y3);
-    bool checkCoord3(int16_t &x0, int16_t &y0, int16_t &x1, int16_t &y1, int16_t &x2, int16_t &y2);
-
     // The vertex-plus-offset sum is not wrapped: setup and the edge cull see
     // it at full width, so a vertex at 670 with offset 360 sits at 1030. The
     // wrap happens on the pixel address instead, modulo 2048 on both axes,
@@ -118,27 +117,6 @@ struct SoftRenderer {
         y1 = offsetCoord(y1, m_softDisplay.DrawOffset.y);
     }
 
-    void applyOffset3(int16_t &x0, int16_t &y0, int16_t &x1, int16_t &y1, int16_t &x2, int16_t &y2) {
-        x0 = offsetCoord(x0, m_softDisplay.DrawOffset.x);
-        y0 = offsetCoord(y0, m_softDisplay.DrawOffset.y);
-        x1 = offsetCoord(x1, m_softDisplay.DrawOffset.x);
-        y1 = offsetCoord(y1, m_softDisplay.DrawOffset.y);
-        x2 = offsetCoord(x2, m_softDisplay.DrawOffset.x);
-        y2 = offsetCoord(y2, m_softDisplay.DrawOffset.y);
-    }
-
-    void applyOffset4(int16_t &x0, int16_t &y0, int16_t &x1, int16_t &y1, int16_t &x2, int16_t &y2, int16_t &x3,
-                      int16_t &y3) {
-        x0 = offsetCoord(x0, m_softDisplay.DrawOffset.x);
-        y0 = offsetCoord(y0, m_softDisplay.DrawOffset.y);
-        x1 = offsetCoord(x1, m_softDisplay.DrawOffset.x);
-        y1 = offsetCoord(y1, m_softDisplay.DrawOffset.y);
-        x2 = offsetCoord(x2, m_softDisplay.DrawOffset.x);
-        y2 = offsetCoord(y2, m_softDisplay.DrawOffset.y);
-        x3 = offsetCoord(x3, m_softDisplay.DrawOffset.x);
-        y3 = offsetCoord(y3, m_softDisplay.DrawOffset.y);
-    }
-
     void fillArea(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t col);
 
     void drawPoly3F(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3, int32_t rgb);
@@ -152,13 +130,6 @@ struct SoftRenderer {
                      int16_t tx2, int16_t ty2, int16_t tx3, int16_t ty3, int16_t clX, int16_t clY, int32_t col1,
                      int32_t col2, int32_t col3);
 
-    void drawPoly4G(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3,
-                    int32_t rgb1, int32_t rgb2, int32_t rgb3, int32_t rgb4);
-    template <TexMode Tex>
-    void drawPoly4TG(int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t x3, int16_t y3, int16_t x4, int16_t y4,
-                     int16_t tx1, int16_t ty1, int16_t tx2, int16_t ty2, int16_t tx3, int16_t ty3, int16_t tx4,
-                     int16_t ty4, int16_t clX, int16_t clY, int32_t col1, int32_t col2, int32_t col3, int32_t col4);
-
     template <PCSX::GPU::Shading Shading>
     void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int32_t rgb0, int32_t rgb1 = 0);
     void drawRect(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t col);
@@ -168,7 +139,8 @@ struct SoftRenderer {
     // and walks an integer-aligned blit rectangle. Replaces the previous
     // drawPoly4T<Semi> dispatch from the textured-rect path.
     template <TexMode Tex>
-    void drawSprite(int16_t x, int16_t y, int16_t w, int16_t h, int16_t u, int16_t v, int16_t clX, int16_t clY);
+    void drawSprite(int16_t x, int16_t y, int16_t w, int16_t h, int16_t u, int16_t v, int16_t clX, int16_t clY,
+                    bool xflip, bool yflip);
 
     struct Point {
         int32_t x;
@@ -221,7 +193,6 @@ struct SoftRenderer {
     // the open-bus prefill on a 1MB fitment). Synced with m_vramHeight.
     int m_vramYMask = VRAM_Y_MASK;
     SoftDisplay m_softDisplay;
-    int32_t m_statusRet;
     bool m_disableTexturesInPolygons = false;
     bool m_disableTexturesInRectangles = false;
 

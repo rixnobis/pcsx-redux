@@ -100,6 +100,15 @@
     <ClCompile Include="..\..\src\core\psxinterpreter.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\src\core\wasm-jit.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\core\wasm-jit-browser.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\core\wasm-jit-none.cc">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\src\core\gte-write-to-use-model.cc">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -240,6 +249,9 @@
     <ClInclude Include="..\..\src\core\r3000a.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\core\wasm-jit.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\core\psxmem.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -321,6 +333,9 @@
     <ClInclude Include="..\..\src\core\coff.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\src\core\cdrom-unlock.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\src\core\cdrom.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -334,6 +349,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\core\sio1.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\src\core\siobaudtimer.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\src\core\sio1-server.h">

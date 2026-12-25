@@ -351,6 +351,7 @@ void PCSX::SPU::impl::load(const SaveStates::SPU &spu) {
     }
 
     m_stopFrom = MAXCHAN;
+    m_wereOff = spuCtrl & ControlFlags::Enable ? 0 : ~0u;
     // The replays above were queued: apply them now, with the mixer stopped.
     drainEventsNow();
     m_mainVolume.resumeSweeps(static_cast<int16_t>(spu.get<SaveStates::SPUMainLevelL>().value),
@@ -514,10 +515,13 @@ void PCSX::SPU::impl::loadEnvelopeCheckpoints(const SaveStates::EnvelopeCheckpoi
         cp.loop = offset(adpcm.loop());
         cp.block = adpcm.group() ? offset(adpcm.block()) : adpcm.stopped() ? cp.loop : offset(adpcm.curr());
         cp.group = adpcm.group();
-        cp.queued = adpcm.queued();
+        // The readout of a voice that is starting has the beginning of the ring to come.
+        const bool reading = !adpcm.startupDelayActive() || adpcm.readouts();
+        cp.queued = reading ? adpcm.queued() : 0;
         cp.endsNext = adpcm.endsNext();
         cp.ignoreLoop = s_chan[i].data.get<Chan::IgnoreLoop>().value;
-        cp.pos = s_chan[i].interp.position();
+        cp.pos = reading ? s_chan[i].interp.position()
+                         : Interpolator::window(settings.get<Interpolation>()) * Interpolator::kUnity;
         cp.pitchStep = m_pitchShadow[i] << 4;
         cp.keyOnBlock = cp.block;
         cp.keyOnLoop = cp.loop;

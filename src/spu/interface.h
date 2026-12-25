@@ -427,6 +427,8 @@ class impl final : public SPUInterface {
     // them up to `end`, which is where the bit came back.
     unsigned m_stopFrom = MAXCHAN;
     void stopVoices(unsigned end);
+    // The voices it did that to, or has done if SPUCNT bit 15 still is 0.
+    uint32_t m_wereOff = 0;
     void switchVoices(uint16_t val, unsigned turns);
     // NON as the voices above hear it, which is before anyone else does.
     uint32_t m_noiseTaken = 0;

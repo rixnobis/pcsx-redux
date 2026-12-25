@@ -75,6 +75,28 @@ class Interpolator {
         }
     }
 
+    // How many samples a key-on starts with.
+    static constexpr int window(int interpolationType) { return interpolationType >= 2 ? 4 : 1; }
+    // The key-on's part before that: the position is 0 before the last step.
+    void rewind() {
+        m_spos = std::max(m_advanced[0], 0);
+        m_advanced[1] = kNotAdvanced;
+    }
+    // Makes up for the last of these, when it should not have been.
+    void addStep() { m_spos += m_sinc; }
+    // Moves on with no samples to take, and returns how many those would have been.
+    int skip() {
+        const int samples = m_spos >> 16;
+        m_spos &= kUnity - 1;
+        return samples;
+    }
+    // Only as far as before the last step.
+    int skipLast() {
+        const int samples = takenShort();
+        m_spos -= samples * kUnity;
+        return samples;
+    }
+
     // The fastest step is 3FFFh. An unmodulated voice saturates its pitch register there.
     static constexpr int kMaxPitch = 0x3fff;
     static constexpr int clampPitch(int pitch) { return pitch > kMaxPitch ? kMaxPitch : pitch; }

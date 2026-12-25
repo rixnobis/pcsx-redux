@@ -1149,9 +1149,15 @@ void PCSX::SPU::impl::stopVoice(int ch) {
     auto& voice = s_chan[ch];
     auto& unheard = m_unheard[ch];
     const auto& adpcm = voice.adpcm;
+    m_wereOff |= 1u << ch;
     // A key-on the SPU has yet to look at is not there to stop.
     if (voice.data.get<Chan::New>().value) return;
-    if (adpcm.startupDelayActive() && adpcm.keyOnAge() <= adpcm.keyOnService()) return;
+    if (adpcm.startupDelayActive()) {
+        const int fetches = adpcm.keyOnAge() - adpcm.keyOnService();
+        if (fetches <= 0) return;
+        // The last time the place in the ring is set back is the first sample of the readout.
+        if (fetches == AdpcmDecoder::kKeyOnHeaderFetches && !voice.adsr.killed()) voice.interp.addStep();
+    }
     voice.adsr.kill();
     if (!unheard.steps) return;
     unheard.envelope[kHeardAfter - 1] = 0;

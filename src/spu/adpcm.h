@@ -53,11 +53,12 @@ namespace SPU {
 // The flags' effects on the voice, ENDX and the SPU interrupt stay in the mixer, which owns them.
 class AdpcmDecoder {
   public:
-    // Key-on: back to the start address, and to the beginning of the ring. An interrupt that is owed stays.
+    // Key-on: back to the start address. The place in the ring follows with startReadout(). An interrupt that is
+    // owed stays.
     void keyOn() {
         m_curr = m_start;
         m_block = nullptr;
-        m_group = m_write = m_queued = 0;
+        m_group = 0;
         m_endPending = m_endsNext = m_midway = m_midwayHeader = false;
     }
 
@@ -100,6 +101,20 @@ class AdpcmDecoder {
     // Whether the readout is already running unheard on the coming sample.
     bool readoutLeads() const {
         return startupDelayActive() && m_keyOnAge >= m_keyOnService + kKeyOnSilentSamples - kKeyOnReadoutLead;
+    }
+    // From two samples before the service to the first of the readout, the SPU sets the place in the ring back to
+    // the beginning, after it was used and before the step to the next. Not for a voice whose turn comes while SPUCNT
+    // bit 15 is 0: that one goes on in the ring from where it is (SCPH-1001). `window` is how many samples the
+    // interpolation starts with.
+    void rewind(int window) { m_queued = (m_write + kRingSize - window) % kRingSize; }
+    // Moves on without anything to read, or back.
+    void skip(int samples) { m_queued = ((m_queued - samples) % kRingSize + kRingSize) % kRingSize; }
+    // The first group goes to the beginning of the ring in any case, and is read there and then.
+    void startReadout() { m_write = m_queued = 0; }
+    void startReadoutInPlace(int window) {
+        const int at = ((m_write - m_queued - window) % kRingSize + kRingSize) % kRingSize;
+        m_write = 0;
+        m_queued = (at < kSamplesPerGroup ? 0 : kRingSize) - at - window;
     }
     // On how many samples it has run already, 2 for that many or more.
     int readouts() const {
@@ -181,7 +196,7 @@ class AdpcmDecoder {
     int queued() const { return m_queued; }
     int32_t takeSample() {
         const int at = m_write - m_queued--;
-        return m_ring[at < 0 ? at + kRingSize : at];
+        return m_ring[(at + kRingSize) % kRingSize];
     }
 
     // Reads the next group. `ramBase` is the start of sound RAM. True for the last one of a block.
